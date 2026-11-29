@@ -59,6 +59,7 @@
   },
   "lint-staged": {
     "*.{ts,vue}": [
+      "oxlint --fix",
       "eslint --fix",
       "prettier --write"
     ]
