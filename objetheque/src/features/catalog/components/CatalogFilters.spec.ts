@@ -29,8 +29,8 @@ describe('Catalog filters : Le bouton', async () => {
 })
 
 describe('Catalog filters : Le bouton est disabled', async () => {
-  const wrapper = mountFilters({ hasActiveFilters: false })
   it('devrait être disabled', async () => {
+    const wrapper = mountFilters({ hasActiveFilters: false })
     const button = wrapper.find('button')
     expect(button.attributes('disabled')).toBeDefined()
   })

@@ -1,15 +1,27 @@
 import { it, describe, expect, vi, beforeEach, afterEach } from 'vitest'
 import { useDebouncedRef } from './useDebouncedRef'
-import { nextTick, ref, effectScope } from 'vue'
+import { nextTick, ref, effectScope, type EffectScope } from 'vue'
 
+const scopes: EffectScope[] = []
 beforeEach(() => vi.useFakeTimers())
-afterEach(() => vi.useRealTimers())
+afterEach(() => {
+  scopes.forEach((scope) => scope.stop())
+  scopes.length = 0
+  vi.useRealTimers()
+})
+
+function setup(initialValue: string, delay: number = 300) {
+  const debounced = ref('')
+  const scope = effectScope()
+  scopes.push(scope)
+  const debouncedRef = scope.run(() => useDebouncedRef(initialValue, debounced, delay))!
+  return { debounced, scope, ...debouncedRef }
+}
 
 describe('useDebouncedRef', () => {
   it('valeur cible est mise à jour juste après le délai', async () => {
-    const debounced = ref('')
-    const scope = effectScope()
-    const { value } = scope.run(() => useDebouncedRef('', debounced, 300))!
+    const { value, debounced } = setup('', 300)
+
     value.value = 'newSearch'
     await nextTick()
     expect(debounced.value).toBe('')
@@ -19,9 +31,8 @@ describe('useDebouncedRef', () => {
     expect(debounced.value).toBe('newSearch')
   })
   it("plusieurs frappes rapides ne déclenchent qu'une seule mise à jour", async () => {
-    const debounced = ref('')
-    const scope = effectScope()
-    const { value } = scope.run(() => useDebouncedRef('', debounced, 300))!
+    const { value, debounced } = setup('', 300)
+
     value.value = 'a'
     await nextTick()
     value.value = 'ab'
@@ -34,9 +45,7 @@ describe('useDebouncedRef', () => {
   })
 
   it("setNow applique immédiatement et annule l'attente", async () => {
-    const debounced = ref('')
-    const scope = effectScope()
-    const { value, setNow } = scope.run(() => useDebouncedRef('', debounced, 300))!
+    const { value, setNow, debounced } = setup('', 300)
     value.value = 'onHoldSearch'
     await nextTick()
     expect(debounced.value).toBe('')
@@ -48,17 +57,15 @@ describe('useDebouncedRef', () => {
   })
 
   it('changer la valeur cible met à jour la valeur brouillon', async () => {
-    const debounced = ref('')
-    const { value } = useDebouncedRef('', debounced, 300)
+    const { value, debounced } = setup('', 300)
     debounced.value = 'newValue'
     await nextTick()
     expect(value.value).toBe('newValue')
   })
 
   it('stop annule les mises à jour en attente', async () => {
-    const debounced = ref('')
-    const scope = effectScope()
-    const { value } = scope.run(() => useDebouncedRef('', debounced, 300))!
+    const { value, debounced, scope } = setup('', 300)
+
     value.value = 'onHoldSearch'
     await nextTick()
     expect(debounced.value).toBe('')
