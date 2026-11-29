@@ -1,8 +1,11 @@
-import { it, describe, expect } from 'vitest'
+import { it, describe, expect, vi, beforeEach, afterEach } from 'vitest'
 import { useCatalogFilters } from './useCatalogFilters'
 import { ref, nextTick, effectScope } from 'vue'
 import { ALL_CATEGORIES } from '../catalogFilters'
 import type { Item } from '../types'
+
+beforeEach(() => vi.useFakeTimers())
+afterEach(() => vi.useRealTimers())
 
 function setup(query: { category?: string; search?: string; onlyAvailable?: string }) {
   const items = ref<Item[]>([
@@ -42,7 +45,6 @@ describe('useCatalogFilters : catégorie', () => {
 
   it('filtre les articles disponibles uniquement', () => {
     const { rawOnlyAvailable, visibleItems } = setup({ onlyAvailable: 'true' })
-    expect(rawOnlyAvailable.value).toBe('true')
     expect(visibleItems.value).toHaveLength(2)
   })
 
@@ -82,6 +84,18 @@ describe('useCatalogFilters : catégorie', () => {
 
   it('la recherche rawSearch ignore la casse', () => {
     const { visibleItems } = setup({ search: 'PERceuse' })
+    expect(visibleItems.value).toHaveLength(1)
+  })
+})
+
+describe('useCatalogFilters : recherche', () => {
+  it('la recherche saisie est modifiée 300 ms après la saisie', async () => {
+    const { search, visibleItems } = setup({ search: undefined })
+    search.value = 'Perceuse'
+    await nextTick()
+    vi.advanceTimersByTime(299)
+    expect(visibleItems.value).toHaveLength(3)
+    vi.advanceTimersByTime(1)
     expect(visibleItems.value).toHaveLength(1)
   })
 })

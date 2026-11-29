@@ -14,6 +14,7 @@ describe('useDebouncedRef', () => {
     await nextTick()
     expect(debounced.value).toBe('')
     vi.advanceTimersByTime(299)
+    expect(debounced.value).toBe('')
     vi.advanceTimersByTime(1)
     expect(debounced.value).toBe('newSearch')
   })
@@ -41,6 +42,8 @@ describe('useDebouncedRef', () => {
     expect(debounced.value).toBe('')
     setNow('setNowSearch')
     await nextTick()
+    expect(debounced.value).toBe('setNowSearch')
+    vi.advanceTimersByTime(300)
     expect(debounced.value).toBe('setNowSearch')
   })
 
